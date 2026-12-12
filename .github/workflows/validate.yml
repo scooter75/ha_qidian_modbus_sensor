@@ -1,1 +1,21 @@
+name: Validate Integration
 
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Python syntax and JSON validity
+        run: |
+          python -m compileall custom_components/qidian_modbus_sensor
+          python -c 'import json; json.load(open("custom_components/qidian_modbus_sensor/manifest.json")); json.load(open("custom_components/qidian_modbus_sensor/translations/en.json"))'
