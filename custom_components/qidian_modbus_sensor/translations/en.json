@@ -1,1 +1,18 @@
-#
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Qidian Modbus Sensor",
+        "data": {
+          "port": "Serial Port (e.g. /dev/ttyUSB0)",
+          "slave_id": "Modbus Slave Address (1\u2013255)",
+          "baudrate": "Baud Rate",
+          "parity": "Parity",
+          "scan_interval": "Polling Interval (seconds)",
+          "use_float": "Read IEEE 754 Float (0x0016) instead of Scaled Int (0x0004)",
+          "persist_on_write": "Save Zero Offset to User Memory (0x000F)"
+        }
+      }
+    }
+  }
+}
