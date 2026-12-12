@@ -1,15 +1,16 @@
-# Qidian Modbus Pressure/Level Sensor (Home Assistant Custom Integration)
+# Qidian Modbus Pressure/Level Sensor (Home Assistant Marketplace Integration)
 
 ![Qidian Sensor Logo](assets/qidian_sensor_logo.png)
 
-A Home Assistant custom integration for **Anhui Qidian Automation Technology** Modbus-RTU pressure and level transmitters over RS485 half-duplex serial connections.
+A Home Assistant Marketplace (HACS-compatible) custom integration for **Anhui Qidian Automation Technology** Modbus-RTU pressure and level transmitters over RS485 half-duplex serial connections.
 
 Licensed under the **MIT License**.
 
 ## Features
 
+- **Marketplace & HACS Ready:** Includes `hacs.json`, `manifest.json` metadata (`issue_tracker`, `documentation`, `codeowners`, `version`, `license`), bundled `brand/` assets (`icon.png`, `icon@2x.png`, `logo.png`, `logo@2x.png`), and GitHub validation workflow.
 - **Config Flow Setup:** Configure serial port, Modbus slave ID (`1–255`), baud rate (`1200`–`115200`), parity (`N`, `O`, `E`), polling interval, float vs. scaled integer mode, and user-memory persistence directly from the Home Assistant UI.
-- **Dynamic Units & Device Classes:** Reads the transmitter's configured unit code (`0x0002`) and maps it to Home Assistant units (such as `kPa`, `MPa`, `Pa`, `bar`, `mbar`, `psi`, `m`, `cm`, `mm`, `°C`, and `°F`) and device classes (`pressure`, `distance`, `temperature`, `weight`).
+- **Dynamic Units & Device Classes:** Reads the transmitter's configured unit code (`0x0002`) and maps it to Home Assistant units (`kPa`, `MPa`, `Pa`, `bar`, `mbar`, `psi`, `m`, `cm`, `mm`, `°C`, `°F`) and device classes (`pressure`, `distance`, `temperature`, `weight`).
 - **Scaled Integer & IEEE 754 Float Support:** Reads primary process values (`0x0004`) scaled by `10 ** decimals` (where decimal count `0–4` comes from `0x0003`), or optionally reads IEEE 754 big-endian (`ABCD`) 32-bit floats (`0x0016`).
 - **Range & Offset Entities:** Exposes range minimum (`0x0005`) and range maximum (`0x0006`) sensors alongside a configurable **Zero Bit Offset** (`0x000C`) number entity (`-32768` to `32767`).
 
@@ -34,27 +35,20 @@ The integration implements the Modbus-RTU subset over RS485 half-duplex (`8` dat
 | `0x0016` | Float Measurement Value | 2 registers (4 bytes), IEEE 754 single precision, big-endian `ABCD` |
 | `0x0025` | Serial Parity Setting | `1` = None, `2` = Odd, `3` = Even |
 
-## Installation
+## Installation via Home Assistant Marketplace
 
-1. Copy the `qidian_modbus_sensor` folder into your Home Assistant `config/custom_components/` directory so the path is:
+1. Open Home Assistant and go to **Settings > Marketplace**.
+2. Select **Add from link** (top-right) and enter your GitHub repository URL (for example, `https://github.com/your-org/qidian_modbus_sensor`).
+3. Open the repository entry, select **Install**, and restart Home Assistant when prompted.
+4. Go to **Settings > Devices & Services > + Add Integration** and search for **Qidian Modbus Pressure/Level Sensor**.
+
+## Manual Installation
+
+1. Copy `custom_components/qidian_modbus_sensor` into your Home Assistant `config/custom_components/` directory:
    ```text
    config/custom_components/qidian_modbus_sensor/
    ```
-2. Ensure `pymodbus>=3.6.0` can be installed by Home Assistant (declared in `manifest.json`).
-3. Restart Home Assistant.
-
-## Configuration
-
-1. In Home Assistant, go to **Settings > Devices & Services > + Add Integration**.
-2. Search for **Qidian Modbus Pressure/Level Sensor**.
-3. Enter your connection settings:
-   - **Serial Port:** Path to your RS485 adapter (for example, `/dev/ttyUSB0` or `/dev/serial/by-id/...`).
-   - **Modbus Slave Address:** Transmitter address (`1–255`, default `1`).
-   - **Baud Rate:** Must match the transmitter (`9600` default; supports `1200`–`115200`).
-   - **Parity:** `N` (None, default), `O` (Odd), or `E` (Even).
-   - **Polling Interval:** How often (in seconds) Home Assistant polls the transmitter (default `5` s).
-   - **Read IEEE 754 Float (`0x0016`) instead of Scaled Int (`0x0004`):** Enable if your firmware/model outputs 4-byte float measurements at `0x0016`.
-   - **Save Zero Offset to User Memory (`0x000F`):** When enabled, writing **Zero Bit Offset** also sends save command `0` to `0x000F`.
+2. Restart Home Assistant and add the integration under **Settings > Devices & Services**.
 
 ## Entities Created
 
@@ -65,16 +59,10 @@ The integration implements the Modbus-RTU subset over RS485 half-duplex (`8` dat
 
 ## Important Operational & Safety Notes
 
-- **Calibration Data:** Do not send unauthorized writes to factory calibration registers; the protocol specifies using the manufacturer's calibration software and notes that invalid calibration writes can return Modbus exception responses.
-- **Factory Reset Behavior:** Restoring factory parameters (`0x0010`) can revert address, baud rate, parity, or calibration settings to factory defaults, requiring you to re-discover or re-configure the transmitter.
-- **Multi-Drop RS485 Bus:** Because RS485 is half-duplex, connecting multiple sensors on a single serial port should coordinate bus access so concurrent polls do not collide on the wire.
-- **Wiring & Termination:** Check A/B polarity on your RS485 transceiver and add proper bus termination/biasing on longer cable runs if you experience timeouts or CRC errors.
-
-## Troubleshooting
-
-- **Timeout / Unable to open serial port:** Verify the serial device path, Home Assistant container/OS serial permissions, and that no other add-on or integration is locking the port.
-- **CRC or framing errors:** Confirm baud rate, parity (`N`/`O`/`E`), `8N1` framing, and slave ID (`1–255`) match the transmitter.
-- **Unexpected decimal scaling or units:** Check registers `0x0002` (unit) and `0x0003` (decimal count `0–4`), or toggle float mode (`0x0016`) if your unit provides float output.
+- **Calibration Data:** Do not send unauthorized writes to factory calibration registers; use the manufacturer's calibration software and avoid sending invalid calibration writes that trigger Modbus exceptions.
+- **Factory Reset Behavior:** Restoring factory parameters (`0x0010`) can revert address, baud rate, parity, or calibration settings to factory defaults, requiring re-discovery/re-configuration.
+- **Multi-Drop RS485 Bus:** Coordinate serial port access when multiple RS485 devices share a bus so concurrent frames do not collide.
+- **Wiring & Termination:** Verify RS485 A/B polarity and add proper bus termination/biasing on longer runs if timeouts or CRC errors occur.
 
 ## License
 
