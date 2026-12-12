@@ -1,4 +1,4 @@
-name: Validate Integration
+name: Validate Marketplace Integration
 
 on:
   push:
@@ -15,7 +15,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check Python syntax and JSON validity
+      - name: Validate Python syntax, JSON files, and brand assets
         run: |
           python -m compileall custom_components/qidian_modbus_sensor
-          python -c 'import json; json.load(open("custom_components/qidian_modbus_sensor/manifest.json")); json.load(open("custom_components/qidian_modbus_sensor/translations/en.json"))'
+          python -c 'import json; json.load(open("custom_components/qidian_modbus_sensor/manifest.json")); json.load(open("custom_components/qidian_modbus_sensor/translations/en.json")); json.load(open("hacs.json"))'
+          test -f custom_components/qidian_modbus_sensor/brand/icon.png
+          test -f custom_components/qidian_modbus_sensor/brand/logo.png
