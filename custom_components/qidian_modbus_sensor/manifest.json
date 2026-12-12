@@ -1,0 +1,18 @@
+{
+  "domain": "qidian_modbus_sensor",
+  "name": "Qidian Modbus Pressure/Level Sensor",
+  "codeowners": [
+    "@qidian-modbus-integration"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/your-org/qidian_modbus_sensor",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/your-org/qidian_modbus_sensor/issues",
+  "license": "MIT",
+  "requirements": [
+    "pymodbus>=3.6.0"
+  ],
+  "version": "1.0.0"
+}
