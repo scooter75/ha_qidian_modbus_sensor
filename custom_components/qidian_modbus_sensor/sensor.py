@@ -100,6 +100,8 @@ class QidianMeasurementSensor(
         if not self.coordinator.data:
             return {}
         return {
+            "connection_type": self.coordinator.connection_type,
+            "endpoint": self.coordinator.endpoint_label,
             "unit_code": self.coordinator.data.get("unit_code"),
             "decimals": self.coordinator.data.get("decimals"),
             "zero_offset": self.coordinator.data.get("zero_offset"),

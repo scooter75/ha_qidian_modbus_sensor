@@ -8,7 +8,10 @@ from homeassistant.const import (
 
 DOMAIN = "qidian_modbus_sensor"
 
+CONF_CONNECTION_TYPE = "connection_type"
 CONF_PORT = "port"
+CONF_HOST = "host"
+CONF_TCP_PORT = "tcp_port"
 CONF_SLAVE_ID = "slave_id"
 CONF_BAUDRATE = "baudrate"
 CONF_PARITY = "parity"
@@ -16,6 +19,12 @@ CONF_SCAN_INTERVAL = "scan_interval"
 CONF_USE_FLOAT = "use_float"
 CONF_PERSIST_ON_WRITE = "persist_on_write"
 
+CONNECTION_SERIAL = "serial"
+CONNECTION_TCP = "tcp"
+
+DEFAULT_CONNECTION_TYPE = CONNECTION_SERIAL
+DEFAULT_PORT = "/dev/ttyUSB0"
+DEFAULT_TCP_PORT = 8899
 DEFAULT_BAUDRATE = 9600
 DEFAULT_PARITY = "N"
 DEFAULT_SLAVE_ID = 1

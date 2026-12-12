@@ -7,7 +7,7 @@ import logging
 import struct
 from typing import Any
 
-from pymodbus.client import ModbusSerialClient
+from pymodbus.client import ModbusSerialClient, ModbusTcpClient
 from pymodbus.exceptions import ModbusException
 
 from homeassistant.core import HomeAssistant
@@ -15,17 +15,24 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .const import (
     CONF_BAUDRATE,
+    CONF_CONNECTION_TYPE,
+    CONF_HOST,
     CONF_PARITY,
     CONF_PERSIST_ON_WRITE,
     CONF_PORT,
     CONF_SCAN_INTERVAL,
     CONF_SLAVE_ID,
+    CONF_TCP_PORT,
     CONF_USE_FLOAT,
+    CONNECTION_SERIAL,
+    CONNECTION_TCP,
     DEFAULT_BAUDRATE,
+    DEFAULT_CONNECTION_TYPE,
     DEFAULT_PARITY,
     DEFAULT_PERSIST_ON_WRITE,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_SLAVE_ID,
+    DEFAULT_TCP_PORT,
     DEFAULT_USE_FLOAT,
     DOMAIN,
     REG_PV_FLOAT,
@@ -49,11 +56,16 @@ def _regs_to_float_abcd(reg_hi: int, reg_lo: int) -> float:
 
 
 class QidianModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Manage polling and writing Modbus registers for the Qidian sensor."""
+    """Manage polling and writing Modbus registers over RS485 serial or TCP gateway."""
 
     def __init__(self, hass: HomeAssistant, config: dict[str, Any]) -> None:
         """Initialize the coordinator."""
-        self.port: str = config[CONF_PORT]
+        self.connection_type: str = config.get(
+            CONF_CONNECTION_TYPE, DEFAULT_CONNECTION_TYPE
+        )
+        self.port: str | None = config.get(CONF_PORT)
+        self.host: str | None = config.get(CONF_HOST)
+        self.tcp_port: int = config.get(CONF_TCP_PORT, DEFAULT_TCP_PORT)
         self.slave_id: int = config.get(CONF_SLAVE_ID, DEFAULT_SLAVE_ID)
         self.baudrate: int = config.get(CONF_BAUDRATE, DEFAULT_BAUDRATE)
         self.parity: str = config.get(CONF_PARITY, DEFAULT_PARITY)
@@ -63,26 +75,41 @@ class QidianModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         scan_interval = config.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
 
-        self._client = ModbusSerialClient(
-            port=self.port,
-            baudrate=self.baudrate,
-            parity=self.parity,
-            stopbits=1,
-            bytesize=8,
-            timeout=1.5,
-        )
+        if self.connection_type == CONNECTION_TCP:
+            self._client: ModbusSerialClient | ModbusTcpClient = ModbusTcpClient(
+                host=self.host or "",
+                port=self.tcp_port,
+                timeout=2.0,
+            )
+            endpoint_label = f"{self.host}:{self.tcp_port}"
+        else:
+            self._client = ModbusSerialClient(
+                port=self.port or "",
+                baudrate=self.baudrate,
+                parity=self.parity,
+                stopbits=1,
+                bytesize=8,
+                timeout=1.5,
+            )
+            endpoint_label = self.port or "serial"
+
+        self.endpoint_label = endpoint_label
 
         super().__init__(
             hass,
             _LOGGER,
-            name=f"{DOMAIN}_{self.slave_id}",
+            name=f"{DOMAIN}_{endpoint_label}_{self.slave_id}",
             update_interval=timedelta(seconds=scan_interval),
         )
 
+    def _ensure_connected_sync(self) -> None:
+        """Ensure underlying serial or TCP client is connected."""
+        if not self._client.connected and not self._client.connect():
+            raise UpdateFailed(f"Unable to connect to {self.endpoint_label}")
+
     def _read_registers_sync(self) -> dict[str, Any]:
         """Blocking Modbus read executed in executor."""
-        if not self._client.connected and not self._client.connect():
-            raise UpdateFailed(f"Unable to open serial port {self.port}")
+        self._ensure_connected_sync()
 
         res_main = self._client.read_holding_registers(
             address=REG_UNIT, count=5, device_id=self.slave_id
@@ -134,8 +161,7 @@ class QidianModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _write_zero_offset_sync(self, raw_offset: int) -> None:
         """Write zero-bit offset (0x000C) and optionally save to user area (0x000F)."""
-        if not self._client.connected and not self._client.connect():
-            raise UpdateFailed(f"Unable to open serial port {self.port}")
+        self._ensure_connected_sync()
 
         unsigned_val = raw_offset & 0xFFFF
         res = self._client.write_register(
@@ -158,5 +184,5 @@ class QidianModbusCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.async_request_refresh()
 
     async def async_close(self) -> None:
-        """Close the serial client."""
+        """Close the serial or TCP client."""
         await self.hass.async_add_executor_job(self._client.close)
